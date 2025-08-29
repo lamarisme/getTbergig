@@ -25,11 +25,11 @@ import { gql, useMutation } from "@apollo/client";
 import { BiLike, BiChat, BiShare } from "react-icons/bi";
 import { BsGenderMale, BsGenderFemale } from "react-icons/bs";
 import { formatRelative } from "date-fns";
+import { memo, useContext, useCallback } from "react";
 
 import { getPosts } from "../pages";
 import Link from "next/link";
 import { ShareContext } from "../hooks/useShare";
-import { useContext } from "react";
 
 const deletePostMutation = gql`
   mutation DeletePost($id: Int!) {
@@ -51,7 +51,20 @@ const voteMutation = gql`
   }
 `;
 
-export const Post = ({
+/**
+ * Post component for displaying individual posts with voting, comments, and actions
+ * @param {Object} props - Component props
+ * @param {React.ReactNode} props.children - Post content
+ * @param {number} props.likes - Number of likes on the post
+ * @param {number} props.id - Unique post identifier
+ * @param {string} props.createdAt - ISO date string of post creation
+ * @param {Function} props.onClick - Callback when post is clicked
+ * @param {number} props.comments - Number of comments on the post
+ * @param {number} props.age - Age of the post author
+ * @param {string} props.gender - Gender of the post author
+ * @param {boolean} props.headless - Whether to render without card styling
+ */
+const PostComponent = ({
   children,
   likes,
   id,
@@ -234,3 +247,5 @@ export const Post = ({
     </Card>
   );
 };
+
+export const Post = memo(PostComponent);
