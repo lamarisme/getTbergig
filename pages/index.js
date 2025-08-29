@@ -19,11 +19,21 @@ import { BiHash } from "react-icons/bi";
 import { ChevronDownIcon } from "@chakra-ui/icons";
 import InfiniteScroll from "react-infinite-scroll-component";
 
+import dynamic from 'next/dynamic';
+
 import { Post } from "../components/Post";
 import { Nav } from "../components/Navbar";
-import { PostModal } from "../components/PostModal";
-import { HashTags } from "../components/HashTags";
-import { CommentsModal } from "../components/commentsModal";
+
+// Dynamic imports for better code splitting
+const PostModal = dynamic(() => import("../components/PostModal").then(mod => ({ default: mod.PostModal })), {
+  ssr: false,
+});
+const HashTags = dynamic(() => import("../components/HashTags").then(mod => ({ default: mod.HashTags })), {
+  ssr: false,
+});
+const CommentsModal = dynamic(() => import("../components/CommentsModal").then(mod => ({ default: mod.CommentsModal })), {
+  ssr: false,
+});
 
 export const getPosts = gql`
   query getPosts(
@@ -69,6 +79,8 @@ export default function Wall() {
         ? { post_hashtags: { hashtag: { name: { _eq: query.h } } } }
         : null,
     },
+    errorPolicy: 'all',
+    notifyOnNetworkStatusChange: true,
   });
 
   const { isOpen, onOpen, onClose } = useDisclosure();
@@ -173,12 +185,42 @@ export default function Wall() {
               {query.h ? query.h : "All"}
             </Button>
           </Flex>
-          {posts.length === 0 && !loading && <Text>No tbergig yet!</Text>}
+          {error && (
+            <Box
+              p="5"
+              borderRadius="xl"
+              bg={useColorModeValue("red.50", "red.900")}
+              border="1px"
+              borderColor={useColorModeValue("red.200", "red.600")}
+              textAlign="center"
+            >
+              <Text color={useColorModeValue("red.600", "red.200")}>
+                Error loading posts: {error.message}
+              </Text>
+              <Button
+                mt="3"
+                size="sm"
+                colorScheme="red"
+                variant="outline"
+                onClick={() => window.location.reload()}
+              >
+                Retry
+              </Button>
+            </Box>
+          )}
+          {posts.length === 0 && !loading && !error && (
+            <Box textAlign="center" p="5">
+              <Text fontSize="lg" color="gray.500">
+                No posts yet! Be the first to share something.
+              </Text>
+            </Box>
+          )}
           {loading ? (
             <Box textAlign="center" p="5">
-              <Spinner />
+              <Spinner size="xl" />
+              <Text mt="2" color="gray.500">Loading posts...</Text>
             </Box>
-          ) : (
+          ) : !error ? (
             <InfiniteScroll
               dataLength={posts.length}
               next={() => {
@@ -199,6 +241,9 @@ export default function Wall() {
                   },
                 }).then(({ data }) => {
                   setHasMore(data.posts.length !== 0);
+                }).catch((err) => {
+                  console.error('Error loading more posts:', err);
+                  setHasMore(false);
                 });
               }}
               hasMore={hasMore}
@@ -250,7 +295,7 @@ export default function Wall() {
                 })}
               </Stack>
             </InfiniteScroll>
-          )}
+          ) : null}
         </Container>
         <PostModal isOpen={isOpen} onClose={onClose} />
         {postId && (

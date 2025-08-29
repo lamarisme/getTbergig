@@ -3,13 +3,12 @@ import { WebSocketLink } from "@apollo/client/link/ws";
 import { SubscriptionClient } from "subscriptions-transport-ws";
 
 const headers = {
-  "x-hasura-admin-secret":
-    "RkXzAkIrEy1wcgGet0vdbyLUVb2552WM4ZKfkNj0kuLPPzTNAZKXPu3ie9rZ97Ey",
+  "x-hasura-admin-secret": process.env.HASURA_ADMIN_SECRET || "",
   "content-type": "application/json",
 };
 
-const URL = "https://healthy-frog-18.hasura.app/v1/graphql";
-const URI = "wss://healthy-frog-18.hasura.app/v1/graphql";
+const URL = process.env.NEXT_PUBLIC_HASURA_GRAPHQL_URL || "https://healthy-frog-18.hasura.app/v1/graphql";
+const URI = process.env.NEXT_PUBLIC_HASURA_WS_URL || "wss://healthy-frog-18.hasura.app/v1/graphql";
 
 const createHttpLink = () => {
   const httpLink = new HttpLink({
@@ -32,6 +31,11 @@ const createWSLink = () => {
   );
 };
 
+/**
+ * Creates and configures an Apollo Client instance with HTTP and WebSocket links
+ * Automatically chooses the appropriate link based on environment (SSR vs client-side)
+ * @returns {ApolloClient} Configured Apollo Client instance
+ */
 export function createApolloClient() {
   const ssrMode = typeof window === "undefined";
   let link;
